@@ -1,0 +1,107 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import TenantMessages from './manager/TenantMessages';
+import SendMessage from './chirias/SendMessage';
+
+import Dashboard from './Dashboard';
+import Home from './Home';
+import Login from './Login';
+import Register from './Register';
+import ProtectedRoute from './ProtectedRoute';
+import { AuthProvider } from './AuthContext';
+
+import AdaugaChirias from './AdaugaChirias';
+import AdaugaFactura from './AdaugaFactura';
+import AdaugaDocument from './AdaugaDocument';
+import GestionareFacturi from './GestionareFacturi';
+import GestionareMentenanta from './GestionareMentenanta';
+import GestionareDocumente from './GestionareDocumente';
+import Contact from './Contact';
+import RaporteazaProblema from './RaporteazaProblema';
+
+import ManagerDashboard from './ManagerDashboard';
+import ChiriasDashboard from './ChiriasDashboard';
+
+import TenantsList from './manager/TenantsList';
+import TenantDetails from './manager/TenantDetails';
+
+import ChiriasInvoices from './chirias/Invoices';
+import ChiriasDocuments from './chirias/Documents';
+import ChiriasMaintenance from './chirias/Maintenance';
+
+import TenantDocuments from './TenantDocuments';
+
+function App() {
+  const [chiriasi, setChiriasi] = useState([]);
+
+  useEffect(() => {
+    const fetchTenants = async () => {
+      try {
+        const token = localStorage.getItem('token') || '';
+        const res = await fetch('https://management-apartamente-api.onrender.com/api/chiriasi', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setChiriasi(Array.isArray(data) ? data : []);
+        } else {
+          setChiriasi([]);
+        }
+      } catch (err) {
+        console.error("Failed to fetch tenants:", err);
+        setChiriasi([]);
+      }
+    };
+    fetchTenants();
+  }, []);
+
+  const adaugaChirias = (nou) => {
+    setChiriasi([...chiriasi, { id: Date.now(), ...nou }]);
+  };
+
+  return (
+    <div className="App">
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+
+            <Route path="/" element={<Home />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/tenant-documents" element={<TenantDocuments />} />
+            
+            <Route path="/manager/messages" element={<ProtectedRoute allowedRoles={['manager']}><TenantMessages /></ProtectedRoute>} />
+            <Route path="/chirias/message" element={<ProtectedRoute allowedRoles={['chirias']}><SendMessage /></ProtectedRoute>} />
+
+            <Route path="/manager" element={<Navigate to="/manager/dashboard" replace />} />
+            <Route path="/chirias" element={<Navigate to="/chirias/dashboard" replace />} />
+
+            <Route path="/manager/dashboard" element={<ProtectedRoute allowedRoles={['manager']}><ManagerDashboard /></ProtectedRoute>} />
+            <Route path="/manager/tenants" element={<ProtectedRoute allowedRoles={['manager']}><TenantsList /></ProtectedRoute>} />
+            <Route path="/manager/tenants/:id" element={<ProtectedRoute allowedRoles={['manager']}><TenantDetails /></ProtectedRoute>} />
+
+            <Route path="/chirias/dashboard" element={<ProtectedRoute allowedRoles={['chirias']}><ChiriasDashboard /></ProtectedRoute>} />
+            <Route path="/chirias/invoices" element={<ProtectedRoute allowedRoles={['chirias']}><ChiriasInvoices /></ProtectedRoute>} />
+            <Route path="/chirias/maintenance" element={<ProtectedRoute allowedRoles={['chirias']}><ChiriasMaintenance /></ProtectedRoute>} />
+            <Route path="/chirias/documents" element={<ProtectedRoute allowedRoles={['chirias']}><ChiriasDocuments /></ProtectedRoute>} />
+
+            <Route path="/dashboard" element={<Dashboard chiriasi={chiriasi} />} />
+            <Route path="/adauga-chirias" element={<AdaugaChirias adaugaChirias={adaugaChirias} />} />
+            <Route path="/adauga-factura" element={<AdaugaFactura />} />
+            <Route path="/adauga-document" element={<AdaugaDocument />} /> 
+
+            <Route path="/facturi" element={<ProtectedRoute allowedRoles={['manager']}><GestionareFacturi /></ProtectedRoute>} />
+            <Route path="/mentenanta" element={<ProtectedRoute allowedRoles={['manager']}><GestionareMentenanta /></ProtectedRoute>} />
+            <Route path="/documente" element={<ProtectedRoute allowedRoles={['manager']}><GestionareDocumente /></ProtectedRoute>} />
+
+            <Route path="/raporteaza-problema" element={<RaporteazaProblema />} />
+
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </div>
+  );
+}
+
+export default App;
